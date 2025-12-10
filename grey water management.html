@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Greywater — Professional Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#e6f7ff; /* light water */
+      --card:#ffffff;
+      --primary:#0077c8; /* deep water blue */
+      --accent:#00bfd8; /* aqua */
+      --muted:#54607a;
+      --danger:#ef4444;
+      --success:#10b981;
+      --glass: rgba(255,255,255,0.7);
+      --shadow: 0 10px 30px rgba(2,6,23,0.08);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#f2fbff);min-height:100vh;color:#072033}
+    header{display:flex;align-items:center;justify-content:space-between;padding:22px 32px}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:60px;height:60px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:20px;box-shadow:0 8px 30px rgba(0,119,200,0.16)}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .container{max-width:1250px;margin:18px auto;padding:18px}
+    .grid{display:grid;grid-template-columns:420px 1fr;gap:22px}
+
+    .card{background:var(--card);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+
+    /* left column */
+    .tank-wrap{display:flex;flex-direction:column;gap:16px;align-items:center}
+    .tank{width:260px;height:360px;position:relative}
+    .tank svg{width:100%;height:100%;display:block}
+    .water{transition:transform 1s cubic-bezier(.2,.9,.2,1)}
+    .wave{opacity:0.9}
+    .level-label{font-weight:800;font-size:18px;margin-top:6px}
+
+    .sensors{margin-top:8px}
+    .tile{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:10px;margin-bottom:12px;background:linear-gradient(180deg,rgba(0,123,200,0.03),transparent)}
+    .tile .left{display:flex;gap:12px;align-items:center}
+    .icon{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    .temp-icon{background:linear-gradient(135deg,#60a5fa,#3b82f6)}
+    .gas-icon{background:linear-gradient(135deg,#f97316,#f59e0b)}
+    .lvl-icon{background:linear-gradient(135deg,#00bfd8,#0077c8)}
+    .tile h3{margin:0;font-size:15px}
+    .tile p{margin:0;color:var(--muted);font-size:12px}
+    .tile .val{font-weight:800;font-size:16px}
+
+    .controls{display:flex;gap:10px;align-items:center;margin-top:8px}
+    .btn{padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+    .btn-primary{background:linear-gradient(90deg,var(--primary),var(--accent));color:white}
+    .btn-outline{background:transparent;border:1px solid rgba(7,32,51,0.06);color:var(--muted)}
+
+    /* right column */
+    .dashboard{display:grid;grid-template-rows:auto 1fr;gap:18px}
+    .row{display:flex;gap:18px}
+    .card-large{flex:1;padding:18px;border-radius:14px}
+
+    .meter{height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .meter .big{font-size:28px;font-weight:800}
+    .meter .muted{color:var(--muted);font-size:13px}
+
+    .status{display:flex;gap:12px;align-items:center}
+    .status .badge{padding:8px 10px;border-radius:999px;font-weight:800}
+    .ok{background:rgba(16,185,129,0.12);color:var(--success)}
+    .warn{background:rgba(250,204,21,0.12);color:#f59e0b}
+    .danger{background:rgba(239,68,68,0.12);color:var(--danger)}
+
+    .log-list{max-height:320px;overflow:auto;padding:12px;background:linear-gradient(180deg,#fff,rgba(245,248,250,0.9));border-radius:10px}
+    .log{padding:10px;border-radius:8px;margin-bottom:8px;border-left:4px solid rgba(7,32,51,0.04)}
+    .log .time{font-size:12px;color:var(--muted)}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:980px){
+      .grid{grid-template-columns:1fr;}
+      .tank{width:220px;height:300px}
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">GW</div>
+      <div>
+        <h1>Smart Greywater — Professional Dashboard</h1>
+        <p class="lead">Real-time water tank with animated level, temperature & gas safety — Auto pump control</p>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-weight:800">Project: Greywater Control</div>
+      <div style="color:var(--muted);font-size:13px">Status: <span id="sys-status">Initializing</span></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <!-- left column: tank + sensors -->
+      <div>
+        <div class="card">
+          <div class="tank-wrap">
+            <div class="tank" role="img" aria-label="Water Tank">
+              <!-- SVG tank with wave clipped to level -->
+              <svg viewBox="0 0 200 280" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <clipPath id="tank-clip">
+                    <rect x="30" y="30" width="140" height="210" rx="10" ry="10" />
+                  </clipPath>
+                  <linearGradient id="waterGrad" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#00d2ff" stop-opacity="0.95" />
+                    <stop offset="100%" stop-color="#0077c8" stop-opacity="0.95" />
+                  </linearGradient>
+                </defs>
+
+                <!-- tank outline -->
+                <rect x="28" y="28" width="144" height="214" rx="12" ry="12" fill="none" stroke="#bcdff6" stroke-width="3" />
+
+                <!-- water group (will be translated by JS) -->
+                <g clip-path="url(#tank-clip)" transform="translate(0,0)">
+                  <g id="waterGroup" transform="translate(0,0)">
+                    <rect x="30" y="30" width="140" height="210" fill="url(#waterGrad)" />
+                    <!-- simple wave overlays for motion -->
+                    <g class="wave" style="mix-blend-mode:overlay;opacity:0.9">
+                      <path d="M30 200 C60 180 90 220 120 200 C150 180 180 220 200 200 L200 280 L30 280 Z" fill="#ffffff" opacity="0.06"></path>
+                      <path d="M30 180 C60 160 90 200 120 180 C150 160 180 200 200 180 L200 280 L30 280 Z" fill="#ffffff" opacity="0.04"></path>
+                    </g>
+                  </g>
+                </g>
+
+                <!-- animated float / sensor marker -->
+                <circle id="floatDot" cx="100" cy="60" r="6" fill="#fff" stroke="#0077c8" stroke-width="2" opacity="0.95" />
+
+                <!-- top label -->
+                <text x="100" y="18" text-anchor="middle" font-size="14" fill="#083a5a" font-weight="700">Greywater Tank</text>
+
+              </svg>
+            </div>
+
+            <div class="level-label" id="level-text">Level: — (—%)</div>
+            <div style="width:100%;display:flex;gap:8px;justify-content:center" class="controls">
+              <button id="toggle-mode" class="btn btn-primary">Switch to Manual</button>
+              <button id="pump-on" class="btn btn-outline">Pump ON</button>
+              <button id="pump-off" class="btn btn-outline">Pump OFF</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card sensors" style="margin-top:16px">
+          <div class="tile">
+            <div class="left">
+              <div class="icon lvl-icon">L</div>
+              <div>
+                <h3>Water Level</h3>
+                <p class="muted">Animated tank shows exact percentage and qualitative label.</p>
+              </div>
+            </div>
+            <div class="val" id="tile-level">—%</div>
+          </div>
+
+          <div class="tile">
+            <div class="left">
+              <div class="icon temp-icon">T</div>
+              <div>
+                <h3>Temperature</h3>
+                <p class="muted">Water temperature measured in °C</p>
+              </div>
+            </div>
+            <div class="val" id="tile-temp">— °C</div>
+          </div>
+
+          <div class="tile">
+            <div class="left">
+              <div class="icon gas-icon">G</div>
+              <div>
+                <h3>Gas / Odour</h3>
+                <p class="muted">MQ sensor level (qualitative and numeric)</p>
+              </div>
+            </div>
+            <div class="val" id="tile-gas">—</div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- right column: controls, gauges, logs -->
+      <div class="dashboard">
+        <div class="row">
+          <div class="card card-large">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <h3 style="margin:0">System Overview</h3>
+                <div style="color:var(--muted);font-size:13px">Automated safety logic with manual override</div>
+              </div>
+              <div style="text-align:right">
+                <div class="status">
+                  <div class="badge ok" id="auto-badge">AUTO</div>
+                  <div style="font-size:13px;color:var(--muted);">Mode</div>
+                </div>
+                <div style="margin-top:8px;font-weight:800;font-size:18px" id="pump-state">Pump: —</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:16px;margin-top:18px">
+              <div style="flex:1" class="meter card" aria-hidden>
+                <div class="big" id="g-temp">— °C</div>
+                <div class="muted">Temperature</div>
+              </div>
+              <div style="width:220px" class="meter card">
+                <div class="big" id="g-gas">—</div>
+                <div class="muted">Gas Quality</div>
+              </div>
+              <div style="width:220px" class="meter card">
+                <div class="big" id="g-level">—%</div>
+                <div class="muted">Tank Level</div>
+              </div>
+            </div>
+
+            <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+              <div class="muted">Health:</div>
+              <div id="health-pill" class="badge ok">NORMAL</div>
+              <div style="margin-left:auto;color:var(--muted);font-size:13px" id="last-update">—</div>
+            </div>
+          </div>
+
+          <div class="card card-large" style="width:360px">
+            <h3 style="margin-top:0">Safety Rules</h3>
+            <ol style="color:var(--muted);padding-left:16px">
+              <li><strong>Full</strong> &gt;= 95% → stop pump (overflow protection)</li>
+              <li><strong>High</strong> 75% → normal reuse</li>
+              <li><strong>Medium</strong> 50% → allow controlled pump</li>
+              <li><strong>Low</strong> 25% → prepare to stop pump</li>
+              <li><strong>Empty</strong> &lt;= 5% → dry-run protection (pump OFF)</li>
+              <li>Gas &gt; threshold → disallow reuse & alert</li>
+              <li>Temp outside safe range → disallow reuse & alert</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0">Event Log</h3>
+          <div class="log-list" id="log-area">
+            <!-- logs -> JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>
+      Built for Smart Greywater Management • Professional water-theme UI
+    </footer>
+  </main>
+
+  <script>
+    // Professional single-file dashboard (animated tank + sensors)
+    const state = {
+      mode: 'auto', // auto/manual
+      pump: false,
+      level: 76, // percent 0-100
+      temp: 28.4,
+      gas: 210, // analog/ppm
+      last: null,
+      logs: []
+    }
+
+    // thresholds
+    const thresholds = {
+      full: 95,
+      high: 75,
+      medium: 50,
+      low: 25,
+      empty: 5,
+      gas_warn: 400,
+      temp_min: 5,
+      temp_max: 45
+    }
+
+    // DOM
+    const levelText = document.getElementById('level-text')
+    const tileLevel = document.getElementById('tile-level')
+    const tileTemp = document.getElementById('tile-temp')
+    const tileGas = document.getElementById('tile-gas')
+    const gTemp = document.getElementById('g-temp')
+    const gGas = document.getElementById('g-gas')
+    const gLevel = document.getElementById('g-level')
+    const pumpState = document.getElementById('pump-state')
+    const autoBadge = document.getElementById('auto-badge')
+    const healthPill = document.getElementById('health-pill')
+    const sysStatus = document.getElementById('sys-status')
+    const lastUpdate = document.getElementById('last-update')
+    const logArea = document.getElementById('log-area')
+
+    // buttons
+    document.getElementById('toggle-mode').addEventListener('click', ()=>{
+      state.mode = (state.mode==='auto')?'manual':'auto'
+      autoBadge.textContent = state.mode.toUpperCase()
+      autoBadge.className = 'badge ' + (state.mode==='auto'?'ok':'warn')
+      pushLog(`Mode switched to ${state.mode.toUpperCase()}`)
+      render()
+    })
+    document.getElementById('pump-on').addEventListener('click', ()=>{ if(state.mode==='manual'){ setPump(true); pushLog('Manual: Pump turned ON') } else pushLog('Switch to Manual to override') })
+    document.getElementById('pump-off').addEventListener('click', ()=>{ if(state.mode==='manual'){ setPump(false); pushLog('Manual: Pump turned OFF') } else pushLog('Switch to Manual to override') })
+
+    // tank elements
+    const waterGroup = document.getElementById('waterGroup')
+    const floatDot = document.getElementById('floatDot')
+
+    function updateTank(level){
+      // translate waterGroup so top of water aligns with level
+      // tank internal height: 210 (from y=30 to y=240). level 100% => waterTop = 30
+      const tankTop = 30
+      const tankHeight = 210
+      const clamped = Math.max(0, Math.min(100, level))
+      const waterTopY = tankTop + tankHeight * (1 - clamped/100)
+      // move rect inside group by translating y so that water's top aligns
+      const translateY = waterTopY - tankTop
+      waterGroup.setAttribute('transform', `translate(0,${translateY})`)
+      // float dot position
+      const dotY = waterTopY + 6
+      floatDot.setAttribute('cy', dotY)
+    }
+
+    function qualitativeLevel(p){
+      if(p >= thresholds.full) return 'Full'
+      if(p >= thresholds.high) return '75%'
+      if(p >= thresholds.medium) return '50%'
+      if(p >= thresholds.low) return '25%'
+      return 'Empty'
+    }
+
+    function evaluateSafety(){
+      const warnings = []
+      if(state.level <= thresholds.empty) warnings.push('Dry-run (Empty)')
+      if(state.level >= thresholds.full) warnings.push('Overflow risk (Full)')
+      if(state.gas >= thresholds.gas_warn) warnings.push('High Gas / Odour')
+      if(state.temp < thresholds.temp_min || state.temp > thresholds.temp_max) warnings.push('Temperature out of range')
+
+      // auto decision
+      if(state.mode === 'auto'){
+        if(warnings.length === 0 && state.level > thresholds.empty && state.level < thresholds.full){ setPump(true); }
+        else { setPump(false); }
+      }
+
+      // health badge
+      if(warnings.length===0){ healthPill.textContent='NORMAL'; healthPill.className='badge ok'; sysStatus.textContent='OK' }
+      else { healthPill.textContent='ISSUES'; healthPill.className='badge danger'; sysStatus.textContent='ATTENTION' }
+
+      return warnings
+    }
+
+    function setPump(on){
+      state.pump = !!on
+      pumpState.textContent = 'Pump: ' + (state.pump? 'ON':'OFF')
+      // here you would call your ESP8266 / Blynk API to toggle relay
+      render()
+    }
+
+    function pushLog(text){
+      const now = new Date()
+      state.logs.unshift({time: now.toLocaleString(), text})
+      renderLogs()
+    }
+
+    function renderLogs(){
+      logArea.innerHTML = ''
+      state.logs.slice(0,200).forEach(l=>{
+        const d = document.createElement('div'); d.className='log'
+        d.innerHTML = `<div style="font-weight:700">${l.text}</div><div class="time">${l.time}</div>`
+        logArea.appendChild(d)
+      })
+    }
+
+    function render(){
+      const q = qualitativeLevel(state.level)
+      levelText.textContent = `Level: ${q} (${state.level}% )`
+      tileLevel.textContent = state.level + '%'
+      tileTemp.textContent = state.temp + ' °C'
+      tileGas.textContent = state.gas
+      gTemp.textContent = state.temp + ' °C'
+      gGas.textContent = state.gas
+      gLevel.textContent = state.level + '%'
+      lastUpdate.textContent = state.last || new Date().toLocaleString()
+      updateTank(state.level)
+    }
+
+    // simulate readings (replace with API/WebSocket calls)
+    function simulateReadings(){
+      // random walk with gentle drift
+      state.level = Math.round(Math.max(0, Math.min(100, state.level + (Math.random()*8-4))) * 10) / 10
+      state.gas = Math.round(Math.max(50, state.gas + (Math.random()*120-60)))
+      state.temp = Math.round((state.temp + (Math.random()*2-1)) * 10) / 10
+      state.last = new Date().toLocaleString()
+      const warnings = evaluateSafety()
+      if(warnings.length>0) pushLog('AUTO CHECK: '+warnings.join('; '))
+      render()
+    }
+
+    // initial
+    (function init(){
+      render()
+      pushLog('Dashboard initialized')
+      // simulate periodic sensor updates every 6 seconds
+      setInterval(simulateReadings, 6000)
+    })()
+
+    // Optional: functions to integrate with ESP8266 or Blynk should call fetch() here.
+    // Example (CORS + token required):
+    // async function fetchSensors(){
+    //   const res = await fetch('http://192.168.4.1/sensors')
+    //   const data = await res.json()
+    //   state.level = data.level; state.temp = data.temp; state.gas = data.gas; state.last = new Date().toLocaleString(); evaluateSafety(); render();
+    // }
+
+  </script>
+</body>
+</html>
